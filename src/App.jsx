@@ -1,278 +1,733 @@
-import React, { useState, useEffect } from 'react';
-import { Github, Linkedin, Instagram, Mail, ChevronDown, ChevronUp, Code2, Layout, Database, Sparkles, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Github,
+  Linkedin,
+  Mail,
+  ArrowUpRight,
+  Copy,
+  Check,
+  Search,
+  Terminal,
+  Code2,
+  Server,
+  Wrench,
+  ChevronDown,
+  ChevronUp,
+  Command,
+  CornerDownLeft,
+  X,
+} from 'lucide-react';
+
+const PROFILE = {
+  brand: 'jhonatas.dev',
+  name: 'Jhonatas de Araújo',
+  email: 'jhonatasdev@proton.me',
+  github: 'https://github.com/JhonatassDevv',
+  linkedin: 'https://www.linkedin.com/in/jhonatas-de-ara%C3%BAjo-saraiva-5053713a2/',
+};
+
+// Edite livremente com os links reais de demo e repositório específico de cada projeto
+const PROJECTS = [
+  {
+    id: '01',
+    title: 'Micro-SaaS Financeiro',
+    category: 'SaaS · Protótipo',
+    status: 'Em evolução',
+    summary:
+      'Aplicação web para controle financeiro pessoal com categorização de gastos, contas recorrentes e visão consolidada do orçamento mensal.',
+    decision:
+      'Regras de cálculo e agrupamento isoladas da camada de UI para manter filtros e atualizações instantâneos no navegador.',
+    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
+    repoUrl: 'https://github.com/JhonatassDevv',
+    liveUrl: '', // cole a URL da Vercel/Netlify aqui quando publicar
+  },
+  {
+    id: '02',
+    title: 'Catálogo de Concessionária',
+    category: 'Web App · Multi-página',
+    status: 'Concluído',
+    summary:
+      'Catálogo responsivo para estoque de motocicletas com navegação por modelos, localização via Google Maps e contato direto no WhatsApp.',
+    decision:
+      'Links do WhatsApp montados dinamicamente com os dados do veículo selecionado para reduzir atrito até o atendimento.',
+    stack: ['React', 'Vite', 'Tailwind CSS', 'Google Maps'],
+    repoUrl: 'https://github.com/JhonatassDevv',
+    liveUrl: '',
+  },
+  {
+    id: '03',
+    title: 'JhonatarProductFilms',
+    category: 'Frontend · Streaming UI',
+    status: 'Online',
+    summary:
+      'Interface inspirada em plataformas de streaming com trilhos horizontais, seleção de episódios e visualização em modal.',
+    decision:
+      'Componentes reutilizáveis de card e navegação pensados para manter fluidez e leitura limpa tanto em desktop quanto em mobile.',
+    stack: ['React', 'JavaScript', 'Tailwind CSS', 'Vercel'],
+    repoUrl: 'https://github.com/JhonatassDevv',
+    liveUrl: '',
+  },
+];
+
+const SKILL_GROUPS = [
+  {
+    title: 'Frontend',
+    icon: Code2,
+    items: ['React', 'Next.js', 'TypeScript', 'JavaScript', 'Tailwind CSS', 'Vite', 'HTML / CSS'],
+  },
+  {
+    title: 'Backend & Automação',
+    icon: Server,
+    items: ['Node.js', 'Python', 'n8n', 'APIs REST', 'Integrações IA'],
+  },
+  {
+    title: 'Infra & Fluxo',
+    icon: Wrench,
+    items: ['Git / GitHub', 'Vercel', 'Netlify', 'VS Code', 'Linux / CLI'],
+  },
+];
+
+const TIMELINE = [
+  {
+    period: '2025 — Atual',
+    role: 'Análise e Desenvolvimento de Sistemas',
+    place: 'Uniube · Bolsista integral',
+    note: 'Formação superior com foco em engenharia de software, lógica e arquitetura web.',
+    tag: 'Em andamento',
+  },
+  {
+    period: '2025 — Atual',
+    role: 'Projetos Independentes & Full Stack',
+    place: 'React, TypeScript, Node.js & Python',
+    note: 'Construção de aplicações web, interfaces responsivas e fluxos de automação com IA.',
+    tag: 'Aberto a vagas',
+  },
+  {
+    period: 'Base',
+    role: 'Fundamentos de Programação',
+    place: 'Ampli Educacional',
+    note: 'Primeiro contato estruturado com código, algoritmos e desenvolvimento web aos 17 anos.',
+    tag: 'Concluído',
+  },
+];
 
 function App() {
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
+  const [copied, setCopied] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  // Estado para alternar automaticamente o status ON/OFF dos projetos
-  const [projects, setProjects] = useState([
-    { id: 1, status: "OFF" },
-    { id: 2, status: "ON" },
-    { id: 3, status: "OFF" },
-    { id: 4, status: "ON" },
-    { id: 5, status: "OFF" },
-    { id: 6, status: "ON" },
-  ]);
+  const searchInputRef = useRef(null);
+  const copyTimerRef = useRef(null);
+
+  const handleCopyEmail = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${PROFILE.email}`;
+    }
+  }, []);
 
   useEffect(() => {
-    // Efeito para o cursor personalizado
-    const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-
-    // Efeito para alternar automaticamente o ON/OFF a cada 3 segundos
-    const interval = setInterval(() => {
-      setProjects(prevProjects =>
-        prevProjects.map(project => ({
-          ...project,
-          status: project.status === "ON" ? "OFF" : "ON"
-        }))
-      );
-    }, 3000);
-
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      clearInterval(interval);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
-  // Lista de skills duplicada para garantir a rolagem contínua sem espaços em branco
-  const baseSkills = [
-    { name: "HTML", icon: Code2 },
-    { name: "CSS", icon: Layout },
-    { name: "JavaScript", icon: Code2 },
-    { name: "TypeScript", icon: Code2 },
-    { name: "React / Next.js", icon: Layout },
-    { name: "Node.js & Backend", icon: Database },
-    { name: "Python", icon: Code2 },
-    { name: "Inteligência Artificial", icon: Sparkles },
+  const paletteActions = [
+    {
+      id: 'proj',
+      label: 'Ir para Projetos',
+      hint: '#projetos',
+      run: () => {
+        document.getElementById('projetos')?.scrollIntoView({ behavior: 'smooth' });
+      },
+    },
+    {
+      id: 'stack',
+      label: 'Ir para Stack & Ferramentas',
+      hint: '#stack',
+      run: () => {
+        document.getElementById('stack')?.scrollIntoView({ behavior: 'smooth' });
+      },
+    },
+    {
+      id: 'trajetoria',
+      label: 'Ir para Trajetória',
+      hint: '#trajetoria',
+      run: () => {
+        document.getElementById('trajetoria')?.scrollIntoView({ behavior: 'smooth' });
+      },
+    },
+    {
+      id: 'email',
+      label: copied ? 'E-mail copiado!' : 'Copiar e-mail',
+      hint: PROFILE.email,
+      run: () => handleCopyEmail(),
+    },
+    {
+      id: 'github',
+      label: 'Abrir GitHub',
+      hint: 'externo',
+      external: true,
+      run: () => window.open(PROFILE.github, '_blank', 'noreferrer'),
+    },
+    {
+      id: 'linkedin',
+      label: 'Abrir LinkedIn',
+      hint: 'externo',
+      external: true,
+      run: () => window.open(PROFILE.linkedin, '_blank', 'noreferrer'),
+    },
   ];
-  const skillsList = [...baseSkills, ...baseSkills];
+
+  const filteredActions = paletteActions.filter((item) =>
+    `${item.label} ${item.hint}`.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  // Atalho global Ctrl+K / Cmd+K e Esc
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setIsPaletteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (isPaletteOpen) {
+      setQuery('');
+      setActiveIndex(0);
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [isPaletteOpen]);
+
+  const executeAction = (action) => {
+    if (!action) return;
+    action.run();
+    setIsPaletteOpen(false);
+  };
+
+  const handlePaletteKeyDown = (e) => {
+    if (!filteredActions.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % filteredActions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + filteredActions.length) % filteredActions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      executeAction(filteredActions[activeIndex] || filteredActions[0]);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#f4f5f7] text-gray-900 font-sans selection:bg-gray-200 relative overflow-x-hidden">
-      
-      {/* CURSOR PERSONALIZADO */}
-      <div 
-        className="fixed w-4 h-4 bg-black/80 rounded-full pointer-events-none z-50 transition-transform duration-75 ease-out hidden md:block -translate-x-1/2 -translate-y-1/2 shadow-sm"
-        style={{ left: `${mousePosition.x}px`, top: `${mousePosition.y}px` }}
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 font-sans selection:bg-zinc-800 selection:text-white relative overflow-x-clip">
+      {/* Grid sutil de fundo no topo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-engineering-grid"
       />
 
-      {/* HEADER / NAVBAR MINIMALISTA */}
-      <header className="fixed top-0 left-0 right-0 bg-[#f4f5f7]/80 backdrop-blur-md z-40 border-b border-gray-200/60">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="font-bold text-lg tracking-tight">
-            Jhonatas<span className="text-gray-400">.dev</span>
-          </div>
-          
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-            <a href="#sobre" className="hover:text-black transition-colors">Sobre</a>
-            <a href="#skills" className="hover:text-black transition-colors">Habilidades</a>
-            <a href="#projetos" className="hover:text-black transition-colors">Projetos</a>
-            <a href="#trajetoria" className="hover:text-black transition-colors">Trajetória</a>
-          </div>
+      {/* HEADER */}
+      <header className="fixed top-0 inset-x-0 z-40 h-16 bg-[#09090b]/80 backdrop-blur-md border-b border-white/[0.08]">
+        <div className="max-w-5xl mx-auto px-6 h-full flex items-center justify-between">
+          <a
+            href="#topo"
+            className="inline-flex items-center gap-2 font-mono text-sm font-medium tracking-tight text-zinc-100 hover:text-white transition-colors"
+          >
+            <Terminal className="w-4 h-4 text-zinc-400" />
+            <span>{PROFILE.brand}</span>
+          </a>
 
-          <div className="flex items-center gap-4">
-            <a href="https://www.linkedin.com/in/jhonatas-de-ara%C3%BAjo-saraiva-5053713a2/" target="_blank" rel="noreferrer" className="p-2 text-gray-600 hover:text-black transition-colors">
-              <Linkedin className="w-5 h-5" />
+          <nav className="hidden md:flex items-center gap-7 text-sm text-zinc-400">
+            <a href="#projetos" className="hover:text-zinc-100 transition-colors">
+              Projetos
             </a>
-            <a href="https://www.instagram.com/jhonaraujoss/" target="_blank" rel="noreferrer" className="p-2 text-gray-600 hover:text-black transition-colors">
-              <Instagram className="w-5 h-5" />
+            <a href="#stack" className="hover:text-zinc-100 transition-colors">
+              Stack
             </a>
-            <a href="mailto:jhonatasdev@proton.me" className="p-2 text-gray-600 hover:text-black transition-colors">
-              <Mail className="w-5 h-5" />
+            <a href="#sobre" className="hover:text-zinc-100 transition-colors">
+              Sobre
+            </a>
+            <a href="#trajetoria" className="hover:text-zinc-100 transition-colors">
+              Trajetória
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPaletteOpen(true)}
+              aria-label="Abrir navegação rápida"
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] text-xs font-mono text-zinc-400 hover:text-zinc-200 transition-colors"
+            >
+              <Command className="w-3.5 h-3.5" />
+              <span>Ctrl K</span>
+            </button>
+            <a
+              href={PROFILE.github}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub"
+              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition-colors"
+            >
+              <Github className="w-4 h-4" />
+            </a>
+            <a
+              href={PROFILE.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="LinkedIn"
+              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] transition-colors"
+            >
+              <Linkedin className="w-4 h-4" />
             </a>
           </div>
         </div>
       </header>
 
-      {/* 1. HERO SECTION */}
-      <section className="min-h-[90vh] flex flex-col items-center justify-center text-center px-4 pt-32 pb-16">
-        <div className="w-28 h-28 rounded-full overflow-hidden mb-8 shadow-md border-2 border-white bg-gray-200 flex items-center justify-center relative">
-          <img 
-            src="/foto.jpg" 
-            alt="Jhonatas de Araújo" 
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-          />
-          <div className="absolute inset-0 flex items-center justify-center text-gray-400 font-bold text-xl -z-10">
-            JS
+      <main id="topo" className="relative z-10 max-w-5xl mx-auto px-6">
+        {/* 1. HERO */}
+        <section className="pt-36 pb-24 md:pt-44 md:pb-28">
+          <div className="flex flex-col items-start">
+            {/* Avatar + Status */}
+            <div className="flex items-center gap-4 mb-8">
+              <div className="relative isolate w-14 h-14 rounded-full overflow-hidden border border-white/15 bg-zinc-900 flex items-center justify-center flex-shrink-0">
+                {!imgError ? (
+                  <img
+                    src="/foto.jpg"
+                    alt={PROFILE.name}
+                    onError={() => setImgError(true)}
+                    className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-300"
+                  />
+                ) : (
+                  <span className="font-mono text-sm font-semibold text-zinc-300">JS</span>
+                )}
+              </div>
+
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/[0.03] text-xs font-mono text-zinc-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                </span>
+                Disponível para oportunidades
+              </div>
+            </div>
+
+            <p className="font-mono text-xs sm:text-sm text-zinc-500 uppercase tracking-widest mb-4">
+              {PROFILE.name} · Full Stack &amp; AI Solutions
+            </p>
+
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-white leading-[1.08] max-w-3xl mb-6">
+              A IA pode gerar o código.
+              <span className="text-zinc-500"> Eu decido o que vale a pena construir.</span>
+            </h1>
+
+            <p className="text-base md:text-lg text-zinc-400 max-w-2xl leading-relaxed mb-10">
+              Desenvolvo aplicações web rápidas, interfaces diretas e automações em{' '}
+              <span className="text-zinc-200 font-medium">React, TypeScript, Node.js</span> e{' '}
+              <span className="text-zinc-200 font-medium">Python</span> — do protótipo ao deploy.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="#projetos"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-100 text-zinc-950 font-medium text-sm hover:bg-white transition-colors"
+              >
+                Ver projetos
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/10 bg-white/[0.03] text-zinc-200 font-medium text-sm hover:bg-white/[0.08] hover:border-white/20 transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-400" />
+                    <span className="text-emerald-300">E-mail copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-zinc-400" />
+                    <span>Copiar e-mail</span>
+                  </>
+                )}
+              </button>
+
+              <a
+                href={PROFILE.github}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-zinc-400 hover:text-zinc-100 text-sm font-mono transition-colors"
+              >
+                <Github className="w-4 h-4" />
+                GitHub
+              </a>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-gray-900 mb-3">
-          Jhonatas de Araújo.
-        </h1>
-        
-        <div className="flex items-center justify-center gap-3 text-3xl md:text-5xl font-bold text-gray-800 mb-6 tracking-tight flex-wrap">
-          <span>Dev</span>
-          <span className="inline-flex items-center justify-center bg-black text-white p-2.5 rounded-2xl shadow-sm">
-            <Sparkles className="w-6 h-6" />
-          </span>
-          <span>& AI Solutions</span>
-        </div>
+        {/* 2. PROJETOS (ESTUDOS DE CASO) */}
+        <section id="projetos" className="py-20 border-t border-white/[0.08]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+            <div>
+              <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">
+                01 / Projetos
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                Projetos selecionados
+              </h2>
+            </div>
+            <a
+              href={PROFILE.github}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-mono text-zinc-400 hover:text-zinc-100 transition-colors"
+            >
+              Ver todos no GitHub
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
 
-        <p className="text-base md:text-lg text-gray-500 max-w-xl mb-10 leading-relaxed font-normal">
-          A IA pode gerar o código. Eu decido o que vale a pena construir.
-        </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {PROJECTS.map((project) => (
+              <article
+                key={project.id}
+                className="group flex flex-col justify-between p-6 rounded-2xl border border-white/[0.08] bg-zinc-900/40 hover:bg-zinc-900/70 hover:border-white/20 transition-all duration-200"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-5 font-mono text-xs">
+                    <span className="text-zinc-500">{project.id}</span>
+                    <span className="px-2.5 py-0.5 rounded-full border border-white/10 bg-white/[0.03] text-zinc-300">
+                      {project.status}
+                    </span>
+                  </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <a href="#projetos" className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white text-gray-900 font-medium hover:bg-gray-100 transition-all border border-gray-200 shadow-xs flex items-center justify-center gap-2">
-            Ver projetos <ArrowRight className="w-4 h-4" />
-          </a>
-          <a href="mailto:jhonatasdev@proton.me?subject=Contato%20via%20Portfólio" className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-black text-white font-medium hover:bg-gray-800 transition-all flex items-center justify-center gap-2 shadow-sm">
-            <Mail className="w-4 h-4" /> Contato
-          </a>
-        </div>
-      </section>
+                  <p className="font-mono text-[11px] text-zinc-500 mb-1.5">
+                    {project.category}
+                  </p>
+                  <h3 className="text-lg font-semibold text-white mb-3 tracking-tight">
+                    {project.title}
+                  </h3>
+                  <p className="text-sm text-zinc-400 leading-relaxed mb-4">
+                    {project.summary}
+                  </p>
 
-      {/* BARRA DE ROLAGEM AUTOMÁTICA (SKILLS) CONTÍNUA */}
-      <div id="skills" className="py-12 bg-white border-y border-gray-200/60 overflow-hidden relative shadow-xs">
-        <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
-        <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+                  <div className="p-3 rounded-lg bg-black/40 border border-white/[0.06] mb-5">
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 mb-1">
+                      Decisão técnica
+                    </p>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      {project.decision}
+                    </p>
+                  </div>
+                </div>
 
-        <div className="flex overflow-hidden whitespace-nowrap">
-          <div className="flex items-center animate-infinite-scroll gap-6 px-3">
-            {skillsList.map((skill, index) => {
-              const IconComp = skill.icon;
+                <div>
+                  <div className="flex flex-wrap gap-1.5 mb-5">
+                    {project.stack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.04] text-zinc-300 border border-white/[0.06]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="pt-4 border-t border-white/[0.06] flex items-center gap-4 text-xs font-mono">
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors"
+                    >
+                      <Github className="w-3.5 h-3.5" />
+                      Código
+                    </a>
+                    {project.liveUrl ? (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-zinc-300 hover:text-white transition-colors"
+                      >
+                        Demo
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    ) : (
+                      <span className="text-zinc-600">Demo local</span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. STACK CATEGORIZADA */}
+        <section id="stack" className="py-20 border-t border-white/[0.08]">
+          <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">
+            02 / Stack
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mb-10">
+            Ferramentas que uso no dia a dia
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {SKILL_GROUPS.map((group) => {
+              const Icon = group.icon;
               return (
-                <div key={index} className="inline-flex items-center gap-3 px-6 py-3 rounded-full bg-[#f4f5f7] border border-gray-200/80 shadow-xs text-gray-700 font-medium text-sm flex-shrink-0">
-                  <IconComp className="w-4 h-4 text-black" />
-                  <span>{skill.name}</span>
+                <div
+                  key={group.title}
+                  className="p-6 rounded-2xl border border-white/[0.08] bg-zinc-900/30"
+                >
+                  <div className="inline-flex items-center gap-2.5 text-sm font-medium text-zinc-100 mb-5">
+                    <Icon className="w-4 h-4 text-zinc-400" />
+                    <span>{group.title}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {group.items.map((item) => (
+                      <span
+                        key={item}
+                        className="px-2.5 py-1 rounded-md text-xs font-mono bg-white/[0.03] border border-white/[0.08] text-zinc-300"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               );
             })}
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* 2. SOBRE MIM */}
-      <section id="sobre" className="py-24 px-6 max-w-3xl mx-auto text-center">
-        <h2 className="text-2xl font-bold mb-6 tracking-tight">Sobre</h2>
-        
-        <p className="text-lg text-gray-600 leading-relaxed mb-6">
-          Sou desenvolvedor Full Stack e apaixonado por criar soluções digitais que unem performance, design limpo e inteligência artificial.
-        </p>
-        
-        {isAboutExpanded && (
-          <div className="text-lg text-gray-600 leading-relaxed space-y-4 mb-6 text-left bg-white p-8 rounded-2xl border border-gray-200/80 shadow-xs">
-            <p>
-              Minha jornada na Tecnologia começou aos 17 anos, quando comecei a explorar os fundamentos da programação na Ampli Educacional. Movido pela busca contínua por excelência, em 2025 conquistei uma bolsa integral na Uniube, uma instituição de renome. Atualmente, concentro meus esforços no desenvolvimento de software, unindo conhecimento técnico, criatividade e pensamento lógico para transformar ideias em soluções digitais. Minha busca é constante: aprender, construir, aprimorar e evoluir a cada projeto.
-            </p>
-          </div>
-        )}
-        
-        <button 
-          onClick={() => setIsAboutExpanded(!isAboutExpanded)}
-          className="inline-flex items-center justify-center mx-auto text-sm font-medium text-gray-900 hover:text-gray-600 transition-colors mt-2"
-        >
-          {isAboutExpanded ? (
-            <>Ver menos <ChevronUp className="w-4 h-4 ml-1" /></>
-          ) : (
-            <>Ver mais <ChevronDown className="w-4 h-4 ml-1" /></>
-          )}
-        </button>
-      </section>
-
-      {/* 3. PROJETOS EM DESTAQUE */}
-      <section id="projetos" className="py-24 px-6 max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight mb-2">Projetos</h2>
-            <p className="text-gray-500">Trabalhos recentes e aplicações em desenvolvimento.</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {projects.map((project) => (
-            <div key={project.id} className="group bg-white rounded-3xl p-8 border border-gray-200/85 hover:border-gray-300 transition-all flex flex-col justify-between h-[280px] shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wider uppercase bg-[#f4f5f7] px-3 py-1 rounded-full border border-gray-200 text-gray-600">
-                  Projeto em Construção
-                </span>
-                <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full transition-colors duration-300 ${project.status === 'ON' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                  {project.status}
-                </span>
-              </div>
-              
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-[#f4f5f7] border border-gray-200 flex items-center justify-center mb-4 group-hover:bg-black group-hover:text-white transition-colors">
-                  <Code2 className="w-5 h-5 text-gray-700 group-hover:text-white" />
-                </div>
-                <h3 className="text-lg font-bold mb-1">Projeto em Construção</h3>
-                <p className="text-gray-500 text-sm">Em breve no ar com código otimizado e alta performance.</p>
-              </div>
-
-              <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-medium text-gray-400">
-                <span>Stack Moderna</span>
-                <span className="group-hover:translate-x-1 transition-transform text-gray-900">Em breve &rarr;</span>
-              </div>
+        {/* 4. SOBRE */}
+        <section id="sobre" className="py-20 border-t border-white/[0.08]">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+            <div className="md:col-span-4">
+              <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">
+                03 / Sobre
+              </p>
+              <h2 className="text-2xl font-semibold tracking-tight text-white">
+                Direto ao ponto
+              </h2>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* 4. TRAJETÓRIA */}
-      <section id="trajetoria" className="py-24 px-6 max-w-3xl mx-auto border-t border-gray-200/60">
-        <h2 className="text-2xl font-bold mb-12 tracking-tight text-center">Trajetória</h2>
-        
-        <div className="space-y-6">
-          <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-bold text-gray-900">Análise e Desenvolvimento de Sistemas</h3>
-              <p className="text-sm text-gray-500">Uniube</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1 bg-[#f4f5f7] border border-gray-200 text-xs font-medium rounded-full text-gray-600">Em andamento</span>
-              <span className="text-sm text-gray-400 font-medium">2026</span>
+            <div className="md:col-span-8 space-y-4">
+              <p className="text-zinc-300 leading-relaxed text-base md:text-lg">
+                Desenvolvedor focado em transformar problemas reais em interfaces rápidas,
+                código legível e automações úteis — usando IA como alavanca de velocidade,
+                nunca como muleta para pular arquitetura.
+              </p>
+
+              {isAboutExpanded && (
+                <p className="text-zinc-400 leading-relaxed text-sm md:text-base pt-2">
+                  Comecei a estudar fundamentos de programação aos 17 anos na Ampli Educacional.
+                  Em 2025 conquistei bolsa integral para Análise e Desenvolvimento de Sistemas
+                  na Uniube. Hoje concentro meu foco em desenvolvimento web full stack, automações
+                  com Python/n8n e produtos enxutos com boa experiência de uso.
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsAboutExpanded((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-sm font-mono text-zinc-400 hover:text-zinc-100 transition-colors pt-1"
+              >
+                {isAboutExpanded ? (
+                  <>
+                    Menos detalhes <ChevronUp className="w-4 h-4" />
+                  </>
+                ) : (
+                  <>
+                    Ler contexto completo <ChevronDown className="w-4 h-4" />
+                  </>
+                )}
+              </button>
             </div>
           </div>
+        </section>
 
-          <div className="p-6 bg-white rounded-2xl border border-gray-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-bold text-gray-900">Desenvolvedor Front-end & Full Stack</h3>
-              <p className="text-sm text-gray-500">Projetos Independentes & Estudos</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1 bg-[#f4f5f7] border border-gray-200 text-xs font-medium rounded-full text-gray-600">Buscando Oportunidades</span>
-              <span className="text-sm text-gray-400 font-medium">Atual</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. CONTATO E FOOTER */}
-      <footer className="py-24 bg-white border-t border-gray-200/60 text-center px-6">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">Vamos construir algo incrível?</h2>
-          <p className="text-gray-500 mb-8">Estou sempre aberto a novos projetos, parcerias e oportunidades na área de TI.</p>
-          
-          <a href="mailto:jhonatasdev@proton.me" className="inline-block text-lg md:text-xl font-semibold text-black hover:underline mb-12">
-            jhonatasdev@proton.me
-          </a>
-          
-          <div className="flex items-center justify-center gap-6 mb-16">
-            <a href="https://www.linkedin.com/in/jhonatas-de-ara%C3%BAjo-saraiva-5053713a2/" target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full bg-[#f4f5f7] border border-gray-200 flex items-center justify-center hover:bg-black hover:text-white hover:border-black transition-all shadow-xs">
-              <Linkedin className="w-5 h-5" />
-            </a>
-            <a href="https://www.instagram.com/jhonaraujoss/" target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full bg-[#f4f5f7] border border-gray-200 flex items-center justify-center hover:bg-black hover:text-white hover:border-black transition-all shadow-xs">
-              <Instagram className="w-5 h-5" />
-            </a>
-            <a href="mailto:jhonatasdev@proton.me" className="w-12 h-12 rounded-full bg-[#f4f5f7] border border-gray-200 flex items-center justify-center hover:bg-black hover:text-white hover:border-black transition-all shadow-xs">
-              <Mail className="w-5 h-5" />
-            </a>
-          </div>
-
-          <p className="text-xs text-gray-400">
-            © 2026 JhonatasDEV all rights reserved
+        {/* 5. TRAJETÓRIA */}
+        <section id="trajetoria" className="py-20 border-t border-white/[0.08]">
+          <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">
+            04 / Trajetória
           </p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mb-10">
+            Formação &amp; foco atual
+          </h2>
+
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {TIMELINE.map((entry) => (
+              <div
+                key={entry.role}
+                className="py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start"
+              >
+                <div className="md:col-span-3 font-mono text-xs text-zinc-500 pt-1">
+                  {entry.period}
+                </div>
+                <div className="md:col-span-6">
+                  <h3 className="text-base font-medium text-white">{entry.role}</h3>
+                  <p className="text-sm text-zinc-400 mt-0.5">{entry.place}</p>
+                  <p className="text-sm text-zinc-500 mt-2 leading-relaxed">{entry.note}</p>
+                </div>
+                <div className="md:col-span-3 md:text-right">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono border border-white/10 bg-white/[0.03] text-zinc-300">
+                    {entry.tag}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* 6. FOOTER */}
+      <footer className="relative z-10 border-t border-white/[0.08] mt-10">
+        <div className="max-w-5xl mx-auto px-6 py-20">
+          <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-3">
+            05 / Contato
+          </p>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white mb-4 max-w-xl">
+            Bora tirar uma ideia do papel?
+          </h2>
+          <p className="text-zinc-400 mb-8 max-w-lg text-sm sm:text-base">
+            Aberto a oportunidades na área de tecnologia, projetos freelance e parcerias técnicas.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 mb-16">
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-zinc-100 text-zinc-950 font-mono text-sm font-medium hover:bg-white transition-colors"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-700" />
+                  Copiado para a área de transferência
+                </>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4" />
+                  {PROFILE.email}
+                  <Copy className="w-3.5 h-3.5 text-zinc-600 ml-1" />
+                </>
+              )}
+            </button>
+
+            <a
+              href={PROFILE.github}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25 text-sm font-mono transition-colors"
+            >
+              <Github className="w-4 h-4" />
+              GitHub
+            </a>
+
+            <a
+              href={PROFILE.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/10 text-zinc-300 hover:text-white hover:border-white/25 text-sm font-mono transition-colors"
+            >
+              <Linkedin className="w-4 h-4" />
+              LinkedIn
+            </a>
+          </div>
+
+          <div className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-zinc-500">
+            <span>© 2026 JhonatasDEV</span>
+            <span>Pressione Ctrl+K para navegar rápido</span>
+          </div>
         </div>
       </footer>
 
+      {/* COMMAND PALETTE (Ctrl+K / Cmd+K) */}
+      {isPaletteOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navegação rápida"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[16vh] px-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setIsPaletteOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#111113] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
+              <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActiveIndex(0);
+                }}
+                onKeyDown={handlePaletteKeyDown}
+                placeholder="Ir para seção, copiar e-mail ou abrir links..."
+                className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setIsPaletteOpen(false)}
+                aria-label="Fechar"
+                className="p-1 text-zinc-500 hover:text-zinc-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-2 max-h-72 overflow-y-auto">
+              {filteredActions.length === 0 ? (
+                <p className="py-6 text-center text-xs font-mono text-zinc-500">
+                  Nenhum comando encontrado.
+                </p>
+              ) : (
+                filteredActions.map((action, index) => (
+                  <button
+                    key={action.id}
+                    type="button"
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => executeAction(action)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      index === activeIndex
+                        ? 'bg-white/[0.08] text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      {action.label}
+                      {action.external && <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500" />}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-500 flex items-center gap-1.5">
+                      {action.hint}
+                      {index === activeIndex && <CornerDownLeft className="w-3 h-3" />}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
