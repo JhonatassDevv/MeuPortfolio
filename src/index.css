@@ -24,3 +24,23 @@
   mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 35%, transparent 100%);
 }
+
+/* Textura técnica diagonal para slots de projetos em construção */
+.bg-wip-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.025),
+    rgba(255, 255, 255, 0.025) 6px,
+    transparent 6px,
+    transparent 14px
+  );
+}
+
+/* Brilho discreto no topo do painel de contato */
+.bg-footer-glow {
+  background-image: radial-gradient(
+    ellipse 60% 50% at 50% 0%,
+    rgba(255, 255, 255, 0.06),
+    transparent 70%
+  );
+}
